@@ -12,17 +12,14 @@ const Index = () => {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
               <Leaf className="h-4 w-4" />
-              AI-Powered Nutrition
+              Content-Based Recommendations
             </div>
             <h1 className="font-display text-4xl font-bold leading-tight text-foreground md:text-5xl lg:text-6xl">
               Your Personal<br />
               <span className="text-primary">Diet Planner</span>
             </h1>
-            <p className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-4 py-1 text-sm font-semibold text-primary">
-              Made with <span className="mx-1 text-red-500">❤</span> by Anushka Singh
-            </p>
             <p className="max-w-md text-lg text-muted-foreground">
-              Generate personalized meal plans based on your health metrics, or search 500K+ recipes by nutritional targets.
+              Generate personalized meal plans based on your health metrics, or search recipes by nutritional targets.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
@@ -59,7 +56,7 @@ const Index = () => {
           <div className="grid gap-6 md:grid-cols-3">
             {[
               { icon: "📊", title: "Enter Your Metrics", desc: "Provide age, weight, height, and activity level to calculate your nutritional needs." },
-              { icon: "🤖", title: "AI Finds Recipes", desc: "Our engine uses cosine similarity over nutritional vectors across 500K+ recipes." },
+              { icon: "🤖", title: "Find Matching Recipes", desc: "Our engine uses cosine similarity over nutritional vectors to find matching recipes." },
               { icon: "🍽️", title: "Get Your Plan", desc: "Receive a personalized meal plan with detailed nutritional breakdowns and instructions." },
             ].map((f) => (
               <div key={f.title} className="rounded-xl border bg-background p-6 text-center transition-all hover:border-primary/30" style={{ boxShadow: "var(--shadow-card)" }}>

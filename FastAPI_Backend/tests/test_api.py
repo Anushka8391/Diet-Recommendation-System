@@ -77,3 +77,16 @@ def test_predict_invalid_input_shape(client):
     }
     response = client.post("/predict/", json=payload)
     assert response.status_code == 422
+
+
+def test_rejects_unknown_activity_and_oversized_requests(client):
+    person = {
+        "age": 30, "height": 175.0, "weight": 70.0, "gender": "Male",
+        "activity": "nope", "number_of_meals": 3, "weight_loss": "Maintain weight",
+    }
+    assert client.post("/generate-meal-plan/", json=person).status_code == 422
+    body = {
+        "nutrition_input": [200.0] * 9,
+        "params": {"n_neighbors": 5000, "return_distance": False},
+    }
+    assert client.post("/predict/", json=body).status_code == 422

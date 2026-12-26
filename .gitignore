@@ -7,3 +7,10 @@ test.ipynb
 .coverage
 CLAUDE.md
 .claudeignore
+
+# Node
+node_modules/
+dist/
+
+# Python
+.venv/

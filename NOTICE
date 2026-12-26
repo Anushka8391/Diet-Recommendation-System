@@ -1,0 +1,13 @@
+This repository is a modified copy of Diet-Recommendation-System
+  https://github.com/zakaria-narjis/Diet-Recommendation-System
+  Copyright Zakaria Narjis, licensed under the Apache License, Version 2.0
+  (see LICENSE).
+
+Changes made in this copy:
+  - Backend: reduced-memory dataset loading, CORS configuration from
+    environment variables, different recipe image lookup, input limits.
+  - React frontend: contact page, image fallbacks, number formatting,
+    styling changes.
+  - Deployment files for Render and Vercel.
+  - Removed the upstream CD workflow, which published images under the
+    original author's namespace.

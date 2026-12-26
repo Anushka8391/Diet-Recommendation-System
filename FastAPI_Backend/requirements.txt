@@ -1,8 +1,8 @@
-fastapi==0.115.0
+fastapi==0.168.5
 uvicorn[standard]==0.30.0
-pydantic==2.7.0
+pydantic==2.14.4
 scikit-learn==1.5.0
 pandas==2.2.2
 numpy==1.26.4
-requests==2.32.3
+requests==2.34.2
 beautifulsoup4==4.12.3

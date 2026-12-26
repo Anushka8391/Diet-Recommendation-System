@@ -7,7 +7,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from config import DEFAULT_N_NEIGHBORS, MEALS_CALORIES_PERC, WEIGHT_LOSS_PLANS
+from config import (
+    ACTIVITY_MULTIPLIERS,
+    DEFAULT_N_NEIGHBORS,
+    MEALS_CALORIES_PERC,
+    WEIGHT_LOSS_PLANS,
+)
 from image_finder import get_image_url
 from model import output_recommended_recipes, recommend
 from nutrition import build_nutrition_vector, calculate_bmi, calculate_bmr, calculate_tdee
@@ -40,8 +45,8 @@ async def lifespan(app: FastAPI):
         # hosts (e.g., Render free instances).
         # DATASET_MAX_ROWS allows tuning memory usage by limiting loaded rows.
         # LOAD_RECIPE_INSTRUCTIONS=false skips a very large text column.
-        max_rows = _parse_int_env("DATASET_MAX_ROWS", 500)  # Very small for testing
-        load_instructions = os.getenv("LOAD_RECIPE_INSTRUCTIONS", "false").lower() == "true"
+        max_rows = _parse_int_env("DATASET_MAX_ROWS", 20000)
+        load_instructions = os.getenv("LOAD_RECIPE_INSTRUCTIONS", "true").lower() == "true"
         usecols = [
             'RecipeId', 'Name', 'CookTime', 'PrepTime', 'TotalTime',
             'RecipeIngredientParts', 'Calories', 'FatContent',
@@ -79,7 +84,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 _default_origins = [
     "http://localhost:5173",
@@ -132,13 +137,13 @@ class Recipe(BaseModel):
 # ---------------------------------------------------------------------------
 
 class Params(BaseModel):
-    n_neighbors: int = DEFAULT_N_NEIGHBORS
-    return_distance: bool = False
+    n_neighbors: int = Field(DEFAULT_N_NEIGHBORS, ge=1, le=20)
+    return_distance: Literal[False] = False
 
 
 class PredictionIn(BaseModel):
     nutrition_input: Annotated[list[float], Field(min_length=9, max_length=9)]
-    ingredients: list[str] = []
+    ingredients: list[Annotated[str, Field(max_length=60)]] = Field(default=[], max_length=20)
     params: Optional[Params] = None
 
 
@@ -151,13 +156,13 @@ class PredictionOut(BaseModel):
 # ---------------------------------------------------------------------------
 
 class PersonData(BaseModel):
-    age: int
-    height: float               # cm
-    weight: float               # kg
+    age: int = Field(ge=2, le=120)
+    height: float = Field(ge=50, le=300)     # cm
+    weight: float = Field(ge=10, le=500)     # kg
     gender: Literal["Male", "Female"]
-    activity: str               # must be a key in ACTIVITY_MULTIPLIERS
+    activity: Literal[tuple(ACTIVITY_MULTIPLIERS)]
     number_of_meals: Literal[3, 4, 5]
-    weight_loss: str            # must be a key in WEIGHT_LOSS_PLANS
+    weight_loss: Literal[tuple(WEIGHT_LOSS_PLANS)]
 
 
 class MealRecommendation(BaseModel):
@@ -184,17 +189,51 @@ def home():
 
 @app.post("/predict/", response_model=PredictionOut)
 def predict(prediction_input: PredictionIn):
-    # Temporarily disabled for testing
-    return {"output": []}
+    params = (
+        prediction_input.params.model_dump()
+        if prediction_input.params
+        else {"n_neighbors": DEFAULT_N_NEIGHBORS, "return_distance": False}
+    )
+    recommendation_dataframe = recommend(
+        dataset,
+        prediction_input.nutrition_input,
+        prediction_input.ingredients,
+        params,
+    )
+    output = output_recommended_recipes(recommendation_dataframe)
+    if output:
+        for recipe in output:
+            recipe['image_url'] = get_image_url(recipe['Name'])
+    return {"output": output}
 
 
 @app.post("/generate-meal-plan/", response_model=MealPlanOut)
 def generate_meal_plan(person: PersonData):
-    # Temporarily disabled for testing
+    bmi = calculate_bmi(person.weight, person.height)
+    bmr = calculate_bmr(person.weight, person.height, person.age, person.gender)
+    maintain_calories = calculate_tdee(bmr, person.activity)
+    factor = WEIGHT_LOSS_PLANS[person.weight_loss]["factor"]
+    target_calories = maintain_calories * factor
+
+    meals = []
+    for meal_name, perc in MEALS_CALORIES_PERC[person.number_of_meals].items():
+        vector = build_nutrition_vector(target_calories * perc, meal_name)
+        recs = recommend(
+            dataset, vector, [],
+            {"n_neighbors": DEFAULT_N_NEIGHBORS, "return_distance": False},
+        )
+        recipes = output_recommended_recipes(recs) if recs is not None else []
+        for recipe in recipes:
+            recipe['image_url'] = get_image_url(recipe['Name'])
+        meals.append(MealRecommendation(
+            meal_name=meal_name,
+            recipes=recipes,
+        ))
+
     return MealPlanOut(
-        bmi=25.0,
-        bmr=1500.0,
-        maintain_calories=2000,
-        target_calories=1800,
-        meals=[],
+        bmi=bmi,
+        bmr=round(bmr, 2),
+        maintain_calories=round(maintain_calories),
+        target_calories=round(target_calories),
+        meals=meals,
     )

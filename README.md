@@ -1,127 +1,69 @@
+# Diet Recommendation System
 
+A web app that suggests recipes for a daily meal plan from a person's age,
+height, weight and activity level, or from target nutrition values.
 
+## Credit
 
-# 🥗 AI-Powered Diet Recommendation System
+**This is not my original project.** It is a modified copy of
+[zakaria-narjis/Diet-Recommendation-System](https://github.com/zakaria-narjis/Diet-Recommendation-System)
+by Zakaria Narjis, used under the [Apache License 2.0](LICENSE). Most of the code,
+the recommendation approach and the assets are his. See [NOTICE](NOTICE) for the
+changes made here and [CITATION.cff](CITATION.cff) to cite the original.
 
-## 🧠 Overview
-An end-to-end ML-based system that generates personalized meal plans using user health parameters (BMI, age, goals), achieving ~2s response latency with a scalable FastAPI + React architecture.
+## How it works
 
-It integrates a **machine learning-powered backend (FastAPI)** with a **responsive React frontend**, enabling real-time recommendation generation.
+1. BMR is estimated with the Mifflin-St Jeor equation and multiplied by an
+   activity factor; a weight-loss factor gives the calorie target.
+2. The target is split across 3, 4 or 5 meals.
+3. For each meal, nutrition values are sampled from fixed ranges, and the nearest
+   recipes are found with scikit-learn `NearestNeighbors` (cosine distance on
+   standardised nutrition columns).
 
----
+There is no trained model and no evaluation of recommendation quality. This is
+not medical or dietary advice.
 
-## ⚙️ Tech Stack
-- **Frontend:** React.js (Responsive UI)
-- **Backend:** FastAPI (Python)
-- **Machine Learning:** Custom recommendation logic
-- **Deployment:** Docker, Vercel, Render
+## Tech stack
 
----
+FastAPI, pandas, scikit-learn, React, TypeScript, Vite, Tailwind CSS, Docker
 
-## ✨ Key Features
-- 🤖 AI-driven personalized diet recommendations  
-- 📊 Real-time meal plan generation  
-- 📱 Fully responsive (desktop + mobile access)  
-- ⚡ Fast API responses (~1–2 seconds)  
-- 🐳 Dockerized for scalable deployment  
-- 🌐 Cross-device accessibility (LAN + deployed app)
+## Run locally
 
----
-
-## 📊 Project Highlights
-- Handles **multiple user parameters** to generate customized outputs  
-- Achieves **real-time response latency under ~2 seconds**  
-- Designed with **modular full-stack architecture**  
-- Supports **mobile + desktop usage across networks**
-
----
-
-
-## 🧪 System Architecture
-- Frontend communicates with FastAPI backend via REST APIs  
-- Backend processes inputs and applies ML-based recommendation logic  
-- Data handling optimized for quick response generation  
-
----
-
-## 🚀 Run Locally
-
-### Using Docker (Recommended)
 ```bash
-docker compose up --build -d
+docker compose up --build        # frontend on :80, API on :8080
+```
 
-•Frontend: http://localhost
+Or separately:
 
-•Backend Docs: http://localhost:8080/docs
-
-Stop services:
-
-docker compose down
-
- Local Development Setup
-
-Backend
-
+```bash
 cd FastAPI_Backend
-python -m venv .venv
-.venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8080 --reload
-
-Frontend
+uvicorn main:app --port 8080
 
 cd react_frontend
 npm install
-npm run dev -- --host
+npm run dev                      # http://localhost:3000
+```
 
-Frontend URL:
+The streamlit app in `Streamlit_Frontend/` is the original author's alternative UI.
 
-http://localhost:5173
+## Configuration
 
-📱 Mobile Testing (Same Wi-Fi)
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATASET_MAX_ROWS` | 20000 | Recipes loaded from `Data/dataset.csv` (limits memory) |
+| `LOAD_RECIPE_INSTRUCTIONS` | true | Load the cooking steps |
+| `ALLOWED_ORIGINS` | local dev URLs | Comma-separated CORS origins |
+| `ALLOWED_ORIGIN_REGEX` | `*.vercel.app` | Extra CORS pattern |
+| `VITE_API_URL` | (frontend) | Backend URL |
 
-Access via: http://YOUR_LAN_IP:5173
+Recipe images are looked up by recipe name on TheMealDB, with stock-photo
+fallbacks, so most pictures are illustrative.
 
-Example: http://<LAN_IP>:5173
+## Tests
 
-🌐 Deployment
-
-Backend (Render)
-
-Deploy FastAPI backend
-
-Example: https://your-backend.onrender.com
-
-Frontend (Vercel)
-
-Root directory: react_frontend
-
-Add environment variable:
-
-VITE_API_URL = https://your-backend-url
-
-🔧 Troubleshooting
-
-Port conflicts → update docker-compose ports
-
-Slow startup → initial dataset loading delay
-
-Mobile access issues → check firewall & network
-
-📌 Future Improvements
-
-Integration of advanced ML models (deep learning)
-
-User authentication & personalization tracking
-
-🎯 Impact
-
-This project demonstrates:
-
-Ability to build AI-integrated full-stack systems
-
-Strong understanding of API design using FastAPI
-
-Experience in deploying scalable applications using Docker + cloud platforms
-
-
+```bash
+cd FastAPI_Backend
+pip install -r requirements.txt -r requirements-dev.txt
+pytest tests
+```

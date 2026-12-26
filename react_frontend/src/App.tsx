@@ -30,7 +30,11 @@ const App = () => (
             </Routes>
           </main>
           <footer className="fixed bottom-0 left-0 right-0 z-[9999] border-t border-black bg-black py-3 text-center text-sm font-semibold text-white">
-            Made with <span className="text-red-500">❤</span> by Anushka Singh
+            Based on{" "}
+            <a className="underline" href="https://github.com/zakaria-narjis/Diet-Recommendation-System" target="_blank" rel="noreferrer">
+              Diet-Recommendation-System
+            </a>{" "}
+            by Zakaria Narjis (Apache-2.0)
           </footer>
         </div>
       </BrowserRouter>
